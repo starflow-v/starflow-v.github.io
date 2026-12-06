@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "source": "Author-supplied nfwm_flappy videos",
+  "slots": {
+    "flappy-cem": {
+      "status": "ready",
+      "title": "Flappy Bird: action-conditioned predictions and actual futures",
+      "description": "Four action sequences from one shared history. Top: imagined futures and predicted termination probabilities. Bottom: actual environment futures.",
+      "src": "assets/videos/flappy-bird/action-consequences.mp4",
+      "webm": "assets/videos/flappy-bird/action-consequences.webm",
+      "poster": "assets/images/flappy-bird/action-consequences.jpg"
+    },
+    "flappy-episode": {
+      "status": "ready",
+      "title": "Flappy Bird: complete closed-loop planning recording",
+      "description": "Level seed 0 reaches the 100-pipe stopping threshold. Trajectory overlays are simulator-physics replays of candidate actions.",
+      "src": "assets/videos/flappy-bird/episode.mp4",
+      "webm": "assets/videos/flappy-bird/episode.webm",
+      "poster": "assets/images/flappy-bird/episode.jpg"
+    }
+  }
+}

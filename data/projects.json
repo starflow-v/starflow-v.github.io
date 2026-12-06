@@ -15,6 +15,7 @@
     "importanceOrder": [
       "starflow2",
       "starflow-v",
+      "nfwm",
       "nf-cot",
       "ntm",
       "itarflow",
@@ -629,6 +630,24 @@
       "links": {
         "arxiv": "https://arxiv.org/abs/1902.00275"
       }
+    },
+    {
+      "id": "nfwm",
+      "name": "NFWM",
+      "title": "Normalizing Flows are Capable World Models",
+      "authors": "Zijia Li, Yong-Hyun Park, Shusheng Yang, Jiatao Gu",
+      "venue": "arXiv 2026",
+      "year": 2026,
+      "categories": [
+        "Video"
+      ],
+      "image": "li2026nfwm.jpg",
+      "external": "nfwm/",
+      "abstract": "NFWM learns to predict the consequences of actions in latent space and decode possible futures back into images.",
+      "links": {
+        "arxiv": "https://arxiv.org/abs/2611.33872"
+      },
+      "size": "wide"
     }
   ]
 }
