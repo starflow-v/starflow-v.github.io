@@ -642,7 +642,7 @@
         "Video"
       ],
       "image": "li2026nfwm.jpg",
-      "external": "nfwm/",
+      "external": "https://nfwm-project.github.io/",
       "abstract": "NFWM learns to predict the consequences of actions in latent space and decode possible futures back into images.",
       "links": {
         "arxiv": "https://arxiv.org/abs/2611.33872"
