@@ -16,6 +16,7 @@
       "starflow2",
       "starflow-v",
       "nfwm",
+      "starflow-policy",
       "nf-cot",
       "ntm",
       "itarflow",
@@ -646,6 +647,24 @@
       "abstract": "NFWM learns to predict the consequences of actions in latent space and decode possible futures back into images.",
       "links": {
         "arxiv": "https://arxiv.org/abs/2611.33872"
+      },
+      "size": "wide"
+    },
+    {
+      "id": "starflow-policy",
+      "name": "STARFlow Policy",
+      "title": "Learning Robot Actions with Normalizing Flows",
+      "authors": "Ruichen Deng, Mutian Tong, Qinyu Zhao, Wanxi Dong, Yong-Hyun Park, Liang Zheng, Lingjie Liu, Jiatao Gu",
+      "venue": "arXiv 2026",
+      "year": 2026,
+      "categories": [
+        "Multimodal"
+      ],
+      "image": "deng2026starflowpolicy.jpg",
+      "external": "https://starflow-policy.github.io/",
+      "abstract": "STARFlow Policy uses an autoregressive normalizing flow to model a robot’s next several actions given its observations and task.",
+      "links": {
+        "arxiv": "https://arxiv.org/abs/2612.16334"
       },
       "size": "wide"
     }
