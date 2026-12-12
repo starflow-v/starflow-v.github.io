@@ -47,18 +47,11 @@ function media(p, imgBase, cls) {
   const preview = cls === "media" && p.previewVideo;
   if (preview || isVideo(p.image)) {
     const videoSrc = preview ? imgBase + preview : src;
-    const poster = preview ? ` poster="${src}" aria-label="${esc(p.name)}"` : "";
-    return `<div class="${cls}${fit}"><video src="${videoSrc}"${poster} autoplay muted loop playsinline></video></div>`;
+    const poster = preview ? src : p.poster && imgBase + p.poster;
+    const posterAttr = poster ? ` poster="${poster}"` : "";
+    return `<div class="${cls}${fit}"><video src="${videoSrc}"${posterAttr} aria-label="${esc(p.name)} preview" muted loop playsinline preload="none"></video></div>`;
   }
   return `<div class="${cls}${fit}"><img src="${src}" alt="${esc(p.name)}" loading="lazy"></div>`;
-}
-
-// short one-liner for cards: first sentence of abstract, or venue
-function blurb(p) {
-  if (p.comingSoon) return "New work in this direction — coming soon.";
-  const a = p.abstract || "";
-  const dot = a.indexOf(". ");
-  return dot > 0 ? a.slice(0, dot + 1) : (a || p.title);
 }
 
 // ---------- icons (inline SVG) ----------
@@ -75,28 +68,6 @@ const ICON = {
 
 const LINK_LABEL = { arxiv: "arXiv", code: "Code", blog: "Blog", page: "Project Page" };
 const LINK_ORDER = ["arxiv", "page", "blog", "code"];
-
-// On-theme decorative background: smooth flowing curves (a "normalizing flow").
-function flowBg() {
-  const W = 1500, H = 760, N = 9, seg = 5, step = W / seg;
-  let paths = "";
-  for (let i = 0; i < N; i++) {
-    const y = 60 + (i * (H - 120)) / (N - 1);
-    const amp = 26 + (i % 3) * 16;
-    let d = `M 0 ${y.toFixed(1)}`;
-    for (let s = 0; s < seg; s++) {
-      const x0 = s * step, x1 = (s + 1) * step;
-      const cx1 = x0 + step * 0.4, cx2 = x0 + step * 0.6;
-      const dir = (s + i) % 2 === 0 ? -1 : 1;
-      d += ` C ${cx1.toFixed(1)} ${(y + dir * amp).toFixed(1)}, ${cx2.toFixed(1)} ${(y - dir * amp).toFixed(1)}, ${x1.toFixed(1)} ${y.toFixed(1)}`;
-    }
-    paths += `<path d="${d}"/>`;
-  }
-  return `<div class="flow-bg" aria-hidden="true"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin slice">
-  <defs><linearGradient id="flowGrad" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0%" stop-color="#e0314f"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#fbbf24"/>
-  </linearGradient></defs>${paths}</svg></div>`;
-}
 
 // Compact flowing-curve SVG used as the artistic motif inside designed tiles.
 function tileFlow() {
@@ -133,14 +104,21 @@ function authorsHTML(s = "") {
 
 // ---------- shared chrome ----------
 function head(title, cssPrefix, extraCss = "") {
+  const portal = cssPrefix === "";
+  const fonts = portal
+    ? '<link rel="preload" href="assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>'
+    : `<link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">`;
+  const theme = portal
+    ? 'if(t==="dark")document.documentElement.removeAttribute("data-theme");'
+    : 'if(t==="light")document.documentElement.setAttribute("data-theme","light");';
   return `<head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(title)}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  ${fonts}
   <link rel="stylesheet" href="${cssPrefix}assets/css/style.css">${extraCss}
-  <script>(function(){try{var t=localStorage.getItem("theme");if(t==="light")document.documentElement.setAttribute("data-theme","light");}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem("theme");${theme}}catch(e){}})();</script>
 </head>`;
 }
 
@@ -181,6 +159,24 @@ function socials() {
   return s.join("");
 }
 
+function portalNav() {
+  const links = [["projects", "Projects"], ["idea", "Method"], ["foundations", "Foundations"], ["research", "Publications"]]
+    .map(([id, label]) => `<a href="#${id}">${label}</a>`).join("\n");
+  return `<a class="skip-link" href="#projects">Skip to projects</a>
+  <header class="portal-nav">
+    <div class="wrap portal-nav-inner">
+      <a class="portal-brand" href="#top" aria-label="Scalable Normalizing Flows home"><span class="flow-mark" aria-hidden="true"></span>Scalable Flows</a>
+      <nav class="portal-nav-links" aria-label="Main navigation">${links}</nav>
+      <div class="portal-nav-actions">
+        ${themeToggle()}
+        <details class="mobile-nav"><summary aria-label="Navigation menu"><span></span><span></span></summary>
+          <nav aria-label="Mobile navigation">${links}</nav>
+        </details>
+      </div>
+    </div>
+  </header>`;
+}
+
 // ---------- portal page ----------
 function buildIndex() {
   const imgBase = "assets/img/projects/";
@@ -210,9 +206,7 @@ function buildIndex() {
     return media(p, imgBase, cls);
   };
 
-  // TOP block grid: every project, ordered by importance (from site.importanceOrder),
-  // with STARFlow2 leading and the largest tile. Collaborator-led work (iTARFlow,
-  // NFM, TarFlowLM) and the placeholder fall to the small tiles at the back.
+  // Keep the same editorial order in the featured pair and the project gallery.
   const rank = (id) => {
     const i = (site.importanceOrder || []).indexOf(id);
     return i === -1 ? 999 : i;
@@ -224,235 +218,154 @@ function buildIndex() {
     .filter((p) => !p.related && !p.foundation)
     .sort((a, b) => rank(a.id) - rank(b.id));
 
-  // Varied size pattern, dynamic rhythm. Two lg(2×2) heroes lead; the rest
-  // interleaves wide/tall/sm so the lower area reads as an organic mosaic
-  // rather than a tidy row. Pattern adapts to the visible tile count.
-  const PATTERNS = {
-    10: ["lg", "lg", "wide", "tall", "sm", "tall", "sm", "wide", "sm", "sm"],
-    9: ["lg", "lg", "wide", "tall", "sm", "wide", "sm", "sm", "sm"],
-    8: ["lg", "tall", "wide", "sm", "sm", "wide", "sm", "sm"],
-  };
-  const pattern = PATTERNS[byImportance.length] ||
-    byImportance.map((_, i) => (i === 0 ? "lg" : i <= 3 ? "wide" : "sm"));
-  const tileAt = (i) => pattern[i] || "sm";
-
-  const cards = byImportance
-    .map((p, i) => {
-      const ext = isExternal(p);
-      const target = ext ? ` target="_blank" rel="noopener"` : "";
-      const soon = p.comingSoon ? " coming-soon" : "";
-      const tile = p.size || tileAt(i);
-      const size = `size-${tile}`;
-      const delay = ` reveal d${(i % 3) + 1}`;
-      const badge = p.comingSoon
-        ? `<span class="badge-soon">Soon</span>`
-        : `<span class="venue-badge">${esc(p.venue)}</span>`;
-      const go = ext
-        ? `Visit project <span class="arrow">↗</span>`
-        : `Read more <span class="arrow">→</span>`;
-      const showTitle = true;
-      const split = p.fit === "contain" ? " tile-split" : "";
-      const previewClass = p.previewVideo ? " tile-preview" : "";
-      return `<a class="tile ${size}${soon}${split}${previewClass}${delay}" href="${hrefOf(p)}"${target}>
-        ${coverMedia(p, "media")}
-        <div class="t-top">${badge}</div>
-        <div class="overlay">
-          <div class="name-row"><span class="name">${esc(p.name)}</span></div>
-          ${showTitle ? `<p class="ptitle">${esc(p.title)}</p>` : ""}
-          <div class="go">${go}</div>
+  const cards = byImportance.map((p) => {
+    const target = isExternal(p) ? ' target="_blank" rel="noopener"' : "";
+    const previewClass = p.previewVideo ? " tile-preview" : "";
+    const caption = `<div class="project-caption">
+        <div class="project-credit">
+          <h3>${esc(p.name)}<span aria-hidden="true">${isExternal(p) ? "↗" : "→"}</span></h3>
+          <span class="project-venue">${esc(p.venue)}</span>
         </div>
-      </a>`;
-    });
-
-  let previewPair = "";
-  if (byImportance[0]?.previewVideo && byImportance[1]?.previewVideo) {
-    previewPair = `<div class="preview-pair">\n${cards.splice(0, 2).join("\n")}\n</div>`;
-  }
-
-  // "More to come" tile — closes the grid, signalling the program is ongoing.
-  const moreTile = `<div class="tile size-sm tile-more reveal d2" aria-hidden="true">
-        <div class="more-inner">
-          <div class="more-plus">+</div>
-          <div class="more-text">More to come</div>
-          <div class="more-sub">New work in this direction</div>
-        </div>
+        <p>${esc(p.title)}</p>
       </div>`;
+    const artwork = coverMedia(p, "media");
+    return `<a class="tile project-card${previewClass}" data-project="${esc(p.id)}" href="${hrefOf(p)}"${target}>
+      ${p.previewVideo ? caption + artwork : artwork + caption}
+    </a>`;
+  });
+  const hasPreviewPair = byImportance[0]?.previewVideo && byImportance[1]?.previewVideo;
+  const previewPair = hasPreviewPair
+    ? `<div class="preview-pair">${cards.slice(0, 2).join("\n")}</div>`
+    : "";
+  const gallery = hasPreviewPair ? cards.slice(2) : cards;
 
-  const filters = categories
-    .map((c, i) => `<button class="filter-btn${i === 0 ? " active" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`)
-    .join("");
+  const filters = categories.map((category, index) =>
+    `<button type="button" class="filter-btn${index === 0 ? " active" : ""}" aria-pressed="${index === 0}" data-cat="${esc(category)}">${esc(category)}</button>`
+  ).join("");
 
-  // FOUNDATIONS lineage strip — classical normalizing-flow works (foundation:true),
-  // shown as its own block between The Idea and the timeline (oldest → newest),
-  // capped by the "Transformer turn" into TARFlow.
-  const foundations = [...projects].filter((p) => p.foundation).sort((a, b) => recency(a) - recency(b));
-  const foundationStrip = `<section id="foundations">
+  const foundations = projects.filter((p) => p.foundation).sort((a, b) => recency(a) - recency(b));
+  const foundationStrip = `<section class="research-section" id="foundations" aria-labelledby="foundations-title">
   <div class="wrap">
-    <div class="section-head reveal">
-      <div class="kicker">Foundations</div>
-      <h2>Standing on classical flows</h2>
-      <p>The normalizing-flow lineage this program builds on — exact-likelihood models that stayed behind diffusion on sample quality, until the Transformer turn.</p>
+    <header class="research-heading">
+      <h2 id="foundations-title">Foundations</h2>
+      <p>The invertible architectures that led to today’s Transformer flows.</p>
+    </header>
+    <ol class="foundation-shelf">
+      ${foundations.map((p) => `<li><a href="${p.external}" target="_blank" rel="noopener">
+        <span class="foundation-date">${esc(p.venue)}</span>
+        <h3>${esc(p.name)} <span aria-hidden="true">↗</span></h3>
+        <p>${esc(p.title.startsWith(p.name + ": ") ? p.title.slice(p.name.length + 2) : p.title)}</p>
+      </a></li>`).join("\n      ")}
+    </ol>
+  </div>
+</section>`;
+
+  const ordered = projects.filter((p) => !p.foundation).sort(byNewest);
+  const items = ordered.map((p) => {
+    const projectUrl = hrefOf(p);
+    const target = /^https?:\/\//.test(projectUrl) ? ' target="_blank" rel="noopener"' : "";
+    const resources = LINK_ORDER.filter((key) => p.links?.[key] && p.links[key] !== projectUrl)
+      .map((key) => `<a href="${p.links[key]}" target="_blank" rel="noopener">${LINK_LABEL[key]} <span aria-hidden="true">↗</span></a>`)
+      .join("");
+    return `<li class="ritem publication-row" data-categories="${esc((p.categories || []).join(","))}">
+      <div class="publication-venue">${esc(p.comingSoon ? "Forthcoming" : p.venue)}${p.award ? `<span>${esc(p.award)}</span>` : ""}</div>
+      <div class="publication-text">
+        <h3><a href="${projectUrl}"${target}>${esc(p.name)} <span class="publication-arrow" aria-hidden="true">${target ? "↗" : "→"}</span></a></h3>
+        <p>${esc(p.title)}</p>
+      </div>${resources ? `\n      <div class="publication-links">${resources}</div>` : ""}
+    </li>`;
+  }).join("\n");
+
+  // Pair a deterministic Gaussian point cloud with its image under an invertible shear.
+  // Both views share a coordinate frame and each point keeps its identity in transit.
+  const flowPoints = Array.from({ length: 144 }, (_, i) => {
+    const radius = Math.sqrt(-2 * Math.log((i + 0.5) / 144));
+    const angle = i * Math.PI * (3 - Math.sqrt(5));
+    const z1 = radius * Math.cos(angle);
+    const z2 = radius * Math.sin(angle);
+    const x2 = 0.32 * z2 + 1.4 * Math.sin(1.55 * z1);
+    return `<i style="--point-x:${(50 + z1 * 12.8).toFixed(2)}%;--data-y:${(50 - x2 * 15).toFixed(2)}%;--noise-y:${(50 - z2 * 15).toFixed(2)}%"></i>`;
+  }).join("");
+
+  const ideaHTML = `<section class="research-section method-section" id="idea" aria-labelledby="method-title">
+  <div class="wrap">
+    <div class="method-layout">
+      <div class="method-text">
+        <h2 id="method-title">How flows work</h2>
+        <p>A normalizing flow learns a reversible map between data and a simple noise distribution.</p>
+        <dl class="method-directions">
+          <div><dt>Encode</dt><dd>Map a data point <i>x</i> to its latent coordinates <i>z</i>. The change of variables gives its exact density under the model.</dd></div>
+          <div><dt>Generate</dt><dd>Sample <i>z</i> from the base distribution and run the same network in reverse to produce <i>x</i>.</dd></div>
+        </dl>
+        <div class="density-law" aria-label="The data density at x equals the base density at f of x times the absolute Jacobian determinant">p<sub>X</sub>(x) = p<sub>Z</sub>(f(x)) · |det J<sub>f</sub>(x)|</div>
+      </div>
+      <fieldset class="flow-demo">
+        <legend>Invertible transform in two dimensions</legend>
+        <input type="radio" name="flow-space" id="flow-data" checked>
+        <input type="radio" name="flow-space" id="flow-noise">
+        <div class="flow-controls">
+          <label for="flow-data">Data <i>x</i></label>
+          <label for="flow-noise">Noise <i>z</i></label>
+        </div>
+        <div class="flow-plot" aria-hidden="true">${flowPoints}</div>
+      </fieldset>
     </div>
-    <div class="lineage-row reveal">
-      ${foundations
-        .map((p) => {
-          const yr = String(p.year);
-          return `<a class="prior" href="${p.external}" target="_blank" rel="noopener"><div class="prior-top"><span class="prior-name">${esc(p.name)}</span><span class="prior-year">${esc(yr)}</span></div><div class="prior-auth">${esc(p.venue)}</div><p class="prior-desc">${esc(p.title)}</p></a>`;
-        })
-        .join("\n      ")}
-      <a class="prior prior-turn" href="https://arxiv.org/abs/2412.06329" target="_blank" rel="noopener"><div class="prior-top"><span class="prior-name">TARFlow →</span><span class="prior-year">2025</span></div><div class="prior-auth">The Transformer turn</div><p class="prior-desc">Diffusion-level samples from a stand-alone flow — where the program begins.</p></a>
+    <div class="scaling-method">
+      <h3>Scaling with Transformers</h3>
+      <div class="scaling-notes">
+        <div><h4>Deep and shallow blocks</h4><p>A deep autoregressive block carries most of the capacity. Shallow blocks with alternating scan directions model local detail.</p></div>
+        <div><h4>Noise-augmented training</h4><p>Gaussian noise smooths the training distribution. A denoising step after sampling recovers fine detail.</p></div>
+        <div><h4>Classifier-free guidance</h4><p>Guidance in the deep block adjusts the balance between fidelity to a condition and sample diversity.</p></div>
+      </div>
+      <p class="method-lineage"><a href="projects/tarflow/index.html">TARFlow</a> models image patches. <a href="projects/starflow/index.html">STARFlow</a> scales to high-resolution image latents, <a href="starflow-v/index.html">STARFlow-V</a> extends to causal video, and <a href="projects/starflow2/index.html">STARFlow2</a> couples a flow to a language model for multimodal generation.</p>
     </div>
   </div>
 </section>`;
 
-  // BOTTOM timeline list: strictly chronological (newest first). Own work plus
-  // community "related" work (external, arXiv-only, tagged). Classical
-  // "foundation" work lives in its own block above, not here.
-  const ordered = [...projects].filter((p) => !p.foundation).sort(byNewest);
-  const items = ordered
-    .map((p) => {
-      const ext = isExternal(p);
-      const rel = !!p.related;
-      const target = ext ? ` target="_blank" rel="noopener"` : "";
-
-      // Related work has no teaser image — render a compact, thumb-less row with
-      // a left accent bar instead of an empty placeholder thumbnail.
-      if (rel) {
-        return `<a class="ritem ritem-rel reveal" href="${hrefOf(p)}"${target} data-categories="${esc((p.categories || []).join(","))}">
-        <div class="meta">
-          <div class="rname">${esc(p.name)} <span class="related-badge">Related</span> <span class="venue-badge rel">${esc(p.venue)}</span></div>
-          <div class="rtitle">${esc(p.title)}</div>
-        </div>
-        <div class="rlinks"><span class="rlink">arXiv ↗</span></div>
-      </a>`;
-      }
-
-      const venue = p.comingSoon
-        ? `<span class="badge-soon">Soon</span>`
-        : `<span class="venue-badge">${esc(p.venue)}${p.award ? " · " + esc(p.award) : ""}</span>`;
-      const links =
-        linkButtons(p) +
-        (p.comingSoon || isExternal(p)
-          ? `<a class="rlink" href="${hrefOf(p)}"${target}>${ext ? "Project Page ↗" : "Details →"}</a>`
-          : `<a class="rlink" href="${hrefOf(p)}">Details →</a>`);
-      const thumb = coverMedia(p, "thumb");
-      return `<div class="ritem reveal" data-categories="${esc((p.categories || []).join(","))}">
-        ${thumb}
-        <div class="meta">
-          <div class="rname">${esc(p.name)} ${venue}</div>
-          <div class="rtitle">${esc(p.title)}</div>
-        </div>
-        <div class="rlinks">${links}</div>
-      </div>`;
-    })
-    .join("\n");
-
-  const chain = [
-    ["TARFlow", "The core architecture — a Transformer autoregressive flow that models images directly, with diffusion-level samples from a stand-alone flow."],
-    ["STARFlow", "A deep–shallow design scales the flow in latent space to high-resolution, text-conditional image synthesis."],
-    ["STARFlow-V", "Causal roll-out extends the flow to video — an end-to-end, likelihood-based world model."],
-    ["STARFlow2", "One causal stream unifies the flow with a language model for multimodal understanding and generation."],
-  ]
-    .map(
-      ([n, d], i) =>
-        `<div class="flow-node reveal d${(i % 3) + 1}"><div class="fn-name">${n}</div><div class="fn-desc">${d}</div></div>`
-    )
-    .join("");
-
-  // "The Idea" — teaches the core normalizing-flow concept (the x⇌z duality,
-  // the three pillars, why now) before the chronological timeline.
-  const ideaHTML = `<section id="idea" class="section-alt">
-  <div class="wrap">
-    <div class="section-head reveal">
-      <div class="kicker">The Idea</div>
-      <h2>Normalizing flows that scale</h2>
-      <p>One invertible network, one likelihood objective — a single backbone for images, video, language, and unified multimodality.</p>
-    </div>
-    <p class="idea-lead reveal">${site.lead}</p>
-
-    <div class="idea-core reveal">
-      <div class="nf-left">
-        <div class="nf-tag">A normalizing flow in one idea</div>
-        <div class="nf-eq">
-          <span class="nf-var">x</span>
-          <span class="nf-arrows"><span class="fa">f →</span><span class="fb">← f<sup>-1</sup></span></span>
-          <span class="nf-var">z ~ 𝒩(0,&nbsp;I)</span>
-        </div>
-        <p class="nf-cap">A normalizing flow is a single <strong>invertible</strong> network <em>f</em> that maps data <em>x</em> to simple Gaussian noise <em>z</em> — and runs backward to map it home.</p>
-        <div class="nf-dir">
-          <div class="nf-d"><span class="nf-op">f<sup>-1</sup></span><div><b>Generate.</b> Draw a <em>z</em>, push it back through <em>f<sup>-1</sup></em> to a sample <em>x</em>.</div></div>
-          <div class="nf-d"><span class="nf-op">f</span><div><b>Score.</b> Map <em>x</em> to <em>z</em> and read off its <em>exact</em> likelihood — the same network, one objective.</div></div>
-        </div>
-        <div class="nf-formula"><span>p(x) = p<sub>0</sub>(f(x))</span> <span class="nf-jac">·&nbsp;|det&nbsp;∂f/∂x|</span></div>
-      </div>
-      <div class="nf-right">
-        <div class="pillar reveal d1"><div class="pillar-h">Exact likelihood</div><p>Trained by exact maximum likelihood — one clean objective. No ELBO, no noise schedule, no discretization.</p></div>
-        <div class="pillar reveal d2"><div class="pillar-h">Invertible &amp; lossless</div><p>x&nbsp;↔&nbsp;z is exactly reversible — encoding and generation share the very same network and weights.</p></div>
-        <div class="pillar reveal d3"><div class="pillar-h">Continuous, end-to-end</div><p>x stays in ℝ<sup>d</sup> throughout — no codebook, no quantization. The same machinery LLMs already run at scale.</p></div>
-      </div>
-    </div>
-
-    <p class="idea-sub reveal">Normalizing flows were always there — RealNVP, Glow, MAF/IAF, Flow++ — and always kept exact likelihood, but lost ground to GANs and diffusion on sample quality. The <strong>Transformer revival</strong> changes the verdict: <strong>TARFlow</strong> gets diffusion-level samples from a stand-alone flow, and the work below scales that one backbone to new modalities.</p>
-
-    <div class="why-now reveal">
-      <div class="why-head">
-        <div class="kicker">Why now</div>
-        <h3>Same principle, three ingredients that finally make it scale</h3>
-        <p>Classical flows leaned on hand-designed coupling layers — expressive enough for densities, but their samples stayed behind GANs and diffusion. The architecture, not the principle, was the bottleneck. Three ingredients close the gap:</p>
-      </div>
-      <div class="why-grid">
-        <div class="why-card reveal d1">
-          <div class="why-n">01</div>
-          <div class="why-t">Deep–shallow Transformer flow</div>
-          <p><b>Then:</b> shallow stacks of affine coupling / 1×1 convs — limited capacity, hard to scale.<br><b>Now:</b> one <em>deep</em> autoregressive Transformer block carries most of the capacity (acting like a language model over tokens), plus a few cheap <em>shallow</em> blocks with alternating scan direction for local detail — parallelizable in the inverse.</p>
-        </div>
-        <div class="why-card reveal d2">
-          <div class="why-n">02</div>
-          <div class="why-t">Noise-augmented training</div>
-          <p><b>Then:</b> exact MLE on clean data overfits high-frequency detail and yields noisy samples.<br><b>Now:</b> Gaussian noise augmentation during training, paired with a small <em>post-hoc denoiser</em> at sampling — the same trick that lets the flow produce clean, sharp images while staying an exact-likelihood model.</p>
-        </div>
-        <div class="why-card reveal d3">
-          <div class="why-n">03</div>
-          <div class="why-t">Classifier-free guidance</div>
-          <p><b>Then:</b> no quality/diversity knob — flows generated unconditionally from the prior.<br><b>Now:</b> guidance applied in the deep block (a new recipe for flows) trades diversity for fidelity, just like diffusion — pushing samples to diffusion-level quality from one MLE objective.</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="flow-chain">${chain}</div>
-  </div>
-</section>`;
-
+  const titleWords = site.title.split(" ");
+  const lastWord = titleWords.pop();
+  const portalHead = `
+  <meta name="description" content="${esc(site.subtitle)}">
+  <meta property="og:title" content="${esc(site.title)}">
+  <meta property="og:description" content="${esc(site.subtitle)}">
+  <meta property="og:image" content="https://starflow-v.github.io/assets/img/portal/manifold.webp">
+  <meta name="theme-color" content="#111211">
+  <link rel="icon" href="assets/img/portal/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/portal.css">
+  <link rel="stylesheet" href="assets/css/portal-projects.css">
+  <link rel="stylesheet" href="assets/css/portal-research.css">`;
   const html = `<!doctype html>
-<html lang="en">
-${head(`${site.title} — ${site.tagline}`, "")}
-<body>
-${nav("")}
-
-<header class="hero" id="top">
-  ${flowBg()}
-  <div class="wrap">
-    <span class="eyebrow">${esc(site.tagline)}</span>
-    <h1><span class="gradient-text">${esc(site.title)}</span></h1>
-    <p class="tagline">${esc(site.subtitle)}</p>
-    <div class="hero-cta">
-      <a class="btn btn-primary" href="#projects">Explore Projects</a>
-      <a class="btn" href="#idea">The Idea</a>
+<html lang="en" data-theme="light">
+${head(`${site.title} — ${site.tagline}`, "", portalHead)}
+<body class="portal" id="top">
+${portalNav()}
+<main>
+<header class="portal-cover" aria-labelledby="cover-title">
+  <div class="wrap cover-layout">
+    <div class="cover-copy">
+      <p class="cover-kicker">${esc(site.tagline)}</p>
+      <h1 id="cover-title" class="cover-title"><span>${esc(titleWords.join(" "))}</span> <em>${esc(lastWord)}</em></h1>
+      <p class="cover-description">${esc(site.subtitle)}</p>
+      <div class="cover-actions">
+        <a class="cover-primary" href="#projects">Explore projects <span aria-hidden="true">↓</span></a>
+        <a class="cover-secondary" href="#idea">How flows work <span aria-hidden="true">↗</span></a>
+      </div>
     </div>
+    <figure class="cover-art" aria-label="Animated copper ribbon sculpture">
+      <video id="cover-motion" width="960" height="792" muted loop playsinline preload="none" poster="assets/img/portal/manifold.webp" aria-hidden="true">
+        <source src="assets/img/portal/manifold.mp4" type="video/mp4">
+      </video>
+      <button type="button" class="motion-control" aria-label="Play animations" title="Play animations" hidden></button>
+    </figure>
   </div>
 </header>
 
-<section id="projects">
+<section id="projects" class="portal-projects" aria-labelledby="projects-title">
   <div class="wrap">
-    <div class="section-head reveal">
-      <div class="kicker">Projects</div>
-      <h2>The TARFlow family</h2>
-      <p>A connected line of work taking normalizing flows from a single architecture to a scalable, general-purpose generative paradigm. Tiles are sized by significance.</p>
-    </div>
+    <h2 id="projects-title">Selected projects</h2>
     ${previewPair}
-    <div class="bento">
-${cards.join("\n")}
-      ${moreTile}
+    <div class="project-gallery">
+      ${gallery.join("\n")}
     </div>
   </div>
 </section>
@@ -461,29 +374,30 @@ ${ideaHTML}
 
 ${foundationStrip}
 
-<section id="research" class="section-alt">
+<section id="research" class="research-section archive-section" aria-labelledby="publications-title">
   <div class="wrap">
-    <div class="section-head reveal">
-      <div class="kicker">Timeline</div>
-      <h2>All work</h2>
-      <p>Every paper in the program, newest first. Switch to <strong>Related</strong> to see work from the wider community.</p>
-    </div>
-    <div class="filter-bar reveal">${filters}</div>
-    <div class="research-list">
+    <header class="research-heading">
+      <h2 id="publications-title">Publications</h2>
+      <p>Browse the research by modality, or explore related work from the community.</p>
+    </header>
+    <div class="publication-filters" role="group" aria-label="Filter publications">${filters}</div>
+    <ol class="publications">
 ${items}
-    </div>
+    </ol>
   </div>
 </section>
 
-<footer class="site-foot">
-  <div class="wrap">
-    <div class="foot-social">${socials()}</div>
-    <div>© ${new Date().getFullYear()} Scalable Normalizing Flows</div>
+</main>
+<footer class="portal-footer">
+  <div class="wrap footer-layout">
+    <div class="footer-signature"><span class="flow-mark" aria-hidden="true"></span>Scalable Normalizing Flows</div>
+    <div class="footer-links">${socials()}</div>
+    <a class="back-top" href="#top">Back to top <span aria-hidden="true">↑</span></a>
   </div>
 </footer>
 
 <script src="assets/js/filter.js"></script>
-<script src="assets/js/reveal.js"></script>
+<script src="assets/js/portal.js"></script>
 <script src="assets/js/theme.js"></script>
 </body>
 </html>`;
