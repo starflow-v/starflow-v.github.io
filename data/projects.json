@@ -662,7 +662,7 @@
         "Multimodal"
       ],
       "image": "deng2026starflowpolicy.jpg",
-      "previewVideo": "starflow-policy-preview.mp4?v=7441cdbc48b5",
+      "previewVideo": "starflow-policy-preview.mp4?v=bb380e397498",
       "external": "https://starflow-policy.github.io/",
       "abstract": "STARFlow Policy uses an autoregressive normalizing flow to model a robot’s next several actions given its observations and task.",
       "links": {
