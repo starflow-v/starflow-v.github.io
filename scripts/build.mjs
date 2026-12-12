@@ -44,8 +44,11 @@ function media(p, imgBase, cls) {
   }
   const src = `${imgBase}${p.image}`;
   const fit = p.fit === "contain" ? " fit-contain" : "";
-  if (isVideo(p.image)) {
-    return `<div class="${cls}${fit}"><video src="${src}" autoplay muted loop playsinline></video></div>`;
+  const preview = cls === "media" && p.previewVideo;
+  if (preview || isVideo(p.image)) {
+    const videoSrc = preview ? imgBase + preview : src;
+    const poster = preview ? ` poster="${src}" aria-label="${esc(p.name)}"` : "";
+    return `<div class="${cls}${fit}"><video src="${videoSrc}"${poster} autoplay muted loop playsinline></video></div>`;
   }
   return `<div class="${cls}${fit}"><img src="${src}" alt="${esc(p.name)}" loading="lazy"></div>`;
 }
@@ -249,7 +252,8 @@ function buildIndex() {
         : `Read more <span class="arrow">→</span>`;
       const showTitle = true;
       const split = p.fit === "contain" ? " tile-split" : "";
-      return `<a class="tile ${size}${soon}${split}${delay}" href="${hrefOf(p)}"${target}>
+      const previewClass = p.previewVideo ? " tile-preview" : "";
+      return `<a class="tile ${size}${soon}${split}${previewClass}${delay}" href="${hrefOf(p)}"${target}>
         ${coverMedia(p, "media")}
         <div class="t-top">${badge}</div>
         <div class="overlay">

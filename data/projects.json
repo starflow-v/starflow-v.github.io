@@ -13,10 +13,10 @@
       "homepage": "https://multipath.github.io"
     },
     "importanceOrder": [
+      "starflow-policy",
+      "nfwm",
       "starflow2",
       "starflow-v",
-      "nfwm",
-      "starflow-policy",
       "nf-cot",
       "ntm",
       "itarflow",
@@ -643,12 +643,13 @@
         "Video"
       ],
       "image": "li2026nfwm.jpg",
+      "previewVideo": "nfwm-preview.mp4",
       "external": "https://nfwm-project.github.io/",
       "abstract": "NFWM learns to predict the consequences of actions in latent space and decode possible futures back into images.",
       "links": {
         "arxiv": "https://arxiv.org/abs/2611.33872"
       },
-      "size": "wide"
+      "size": "lg"
     },
     {
       "id": "starflow-policy",
@@ -661,12 +662,13 @@
         "Multimodal"
       ],
       "image": "deng2026starflowpolicy.jpg",
+      "previewVideo": "starflow-policy-preview.mp4",
       "external": "https://starflow-policy.github.io/",
       "abstract": "STARFlow Policy uses an autoregressive normalizing flow to model a robot’s next several actions given its observations and task.",
       "links": {
         "arxiv": "https://arxiv.org/abs/2612.16334"
       },
-      "size": "wide"
+      "size": "lg"
     }
   ]
 }

@@ -299,6 +299,21 @@ section { padding: 70px 0; position: relative; }
 .tile.size-sm .name { font-size: 1.12rem; }
 .tile.size-sm .ptitle { font-size: 0.76rem; margin-top: 4px; -webkit-line-clamp: 2; }
 
+.tile-preview { display: flex; flex-direction: column; }
+.tile-preview .media { position: relative; flex: 1; min-height: 0; background: #10151a; }
+.tile-preview .media video { display: block; object-fit: contain; filter: none; }
+.tile-preview:hover .media video { transform: none; filter: none; }
+.tile-preview .overlay { position: relative; padding: 13px 18px; background: var(--surface-2); }
+.tile-preview .name, .tile-preview .ptitle { text-shadow: none; -webkit-text-stroke: 0; }
+.tile-preview .name { color: var(--text); }
+.tile-preview .ptitle { color: var(--text-dim); }
+.tile-preview .go { position: absolute; top: 14px; right: 18px; margin: 0; }
+.tile-preview .name-row { padding-right: 94px; }
+
+@media (min-width: 721px) and (max-width: 980px) {
+  .bento .tile-preview { grid-column: span 1; }
+}
+
 .venue-badge {
   font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em;
   padding: 4px 10px; border-radius: 6px;
