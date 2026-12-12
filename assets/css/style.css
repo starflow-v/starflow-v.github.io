@@ -310,6 +310,12 @@ section { padding: 70px 0; position: relative; }
 .tile-preview .go { position: absolute; top: 14px; right: 18px; margin: 0; }
 .tile-preview .name-row { padding-right: 94px; }
 
+.preview-pair { display: flex; gap: 16px; margin-bottom: 16px; }
+.preview-pair > .tile { flex: 43; min-width: 0; }
+.preview-pair > .tile:first-child { flex: 57; }
+.preview-pair > .tile:first-child .media { flex: none; aspect-ratio: 16 / 9; }
+.preview-pair .media video { position: absolute; inset: 0; }
+
 @media (min-width: 721px) and (max-width: 980px) {
   .bento .tile-preview { grid-column: span 1; }
 }
@@ -715,12 +721,18 @@ body::after {
 
 /* ===== responsive ===== */
 @media (max-width: 980px) {
+  .preview-pair { flex-direction: column; }
+  .preview-pair > .tile, .preview-pair > .tile:first-child { flex: none; }
+  .preview-pair > .tile:first-child { margin-inline: -10px; }
+  .preview-pair .media { flex: none; aspect-ratio: 48 / 25; max-height: 280px; }
+  .preview-pair > .tile:first-child .media { max-height: 330px; }
   .bento { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 178px; }
   .tile.size-lg { grid-column: span 2; grid-row: span 2; }
   .tile.size-wide { grid-column: span 2; grid-row: span 1; }
   .tile.size-tall { grid-column: span 1; grid-row: span 2; }
 }
 @media (max-width: 720px) {
+  .preview-pair > .tile:first-child .media { max-height: 270px; }
   .nav-links { display: none; }
   .hero { padding: 90px 0 60px; }
   .bento { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 150px; }

@@ -262,8 +262,12 @@ function buildIndex() {
           <div class="go">${go}</div>
         </div>
       </a>`;
-    })
-    .join("\n");
+    });
+
+  let previewPair = "";
+  if (byImportance[0]?.previewVideo && byImportance[1]?.previewVideo) {
+    previewPair = `<div class="preview-pair">\n${cards.splice(0, 2).join("\n")}\n</div>`;
+  }
 
   // "More to come" tile — closes the grid, signalling the program is ongoing.
   const moreTile = `<div class="tile size-sm tile-more reveal d2" aria-hidden="true">
@@ -445,8 +449,9 @@ ${nav("")}
       <h2>The TARFlow family</h2>
       <p>A connected line of work taking normalizing flows from a single architecture to a scalable, general-purpose generative paradigm. Tiles are sized by significance.</p>
     </div>
+    ${previewPair}
     <div class="bento">
-${cards}
+${cards.join("\n")}
       ${moreTile}
     </div>
   </div>
